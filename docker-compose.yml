@@ -1,70 +1,34 @@
 version: '3.8'
 
+
 services:
+  # --- MICROSERVICE 1 : CUSTOMER SERVICE ---
   customer-service:
     build:
       context: ./CustomerService
       dockerfile: Dockerfile
-    container_name: customer-service
+    image: docker.io/library/customer-service:latest
+    container_name: customer-service-app-1
     ports:
-      - "8081:8081"
-    environment:
-      - SPRING_APPLICATION_NAME=customer-service
-      - SERVER_PORT=8081
+      - "8081:8081" # Accès via localhost:8081
     networks:
-      - microservices-network
-    restart: unless-stopped
+      - microservices-net
+    restart: on-failure
 
+  # --- MICROSERVICE 2 : RENTAL SERVICE ---
   rental-service:
     build:
       context: ./RentalService
       dockerfile: Dockerfile
-    container_name: rental-service
+    image: docker.io/library/rental-service:latest
+    container_name: rental-service-app-1
     ports:
-      - "8080:8080"
-    environment:
-      - SPRING_APPLICATION_NAME=rental-service
-      - SERVER_PORT=8080
-      - CUSTOMER_SERVICE_URL=http://customer-service:8081
-      - SPRING_DATASOURCE_URL=jdbc:mysql://rental-mysql:3306/rentaldb?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-      - SPRING_DATASOURCE_USERNAME=rental_user
-      - SPRING_DATASOURCE_PASSWORD=rental_password
-      - SPRING_JPA_HIBERNATE_DDL_AUTO=update
+      - "8080:8080" # Accès via localhost:8080
     networks:
-      - microservices-network
-    depends_on:
-      rental-mysql:
-        condition: service_healthy
-      customer-service:
-        condition: service_started
-    restart: unless-stopped
+      - microservices-net
+    restart: on-failure
 
-  rental-mysql:
-    image: mysql:8.0
-    container_name: rental-mysql
-    environment:
-      MYSQL_DATABASE: rentaldb
-      MYSQL_USER: rental_user
-      MYSQL_PASSWORD: rental_password
-      MYSQL_ROOT_PASSWORD: root_password
-    ports:
-      - "3307:3306"
-    volumes:
-      - rental-mysql-data:/var/lib/mysql
-    networks:
-      - microservices-network
-    healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot_password"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 30s
-    restart: unless-stopped
-
+# Définition du réseau pour permettre la communication entre les deux apps
 networks:
-  microservices-network:
+  microservices-net:
     driver: bridge
-
-volumes:
-  rental-mysql-data:
-    driver: local
